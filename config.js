@@ -15,5 +15,5 @@
 // 6. Save this file!
 // ============================================================================
 
-const SUPABASE_URL = "https://mvkjdohbuqqpucpfvktz.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_vpOzw0kq0Bfe01M8z2_jJw_eoTEuini";
+const SUPABASE_URL = "https://pkxishckzfgdvhoqnafi.supabase.co/rest/v1/";
+const SUPABASE_ANON_KEY = "sb_publishable_EOCTM2SVOfnG5oO3I5xMWQ_6nZNrCsq";
