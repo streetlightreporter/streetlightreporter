@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report a Broken Streetlight</title>
+
+  <!-- Leaflet.js CSS (Free OpenStreetMap library) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>💡 Streetlight Reporter</h1>
+    <nav class="topbar-nav">
+      <a href="index.html">Report Issue</a>
+      <a href="admin.html">Crew Dashboard</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Shown if config.js still has placeholder Supabase keys -->
+    <div id="configBanner" class="banner banner-warn hidden">
+      <strong>Setup Notice:</strong> Supabase is not configured yet in <code>config.js</code>.
+      The app is running in <strong>Local Preview Mode</strong> (saving to browser storage).
+      Follow <code>README.md</code> to connect your Supabase project.
+    </div>
+
+    <!-- Status feedback banner -->
+    <div id="statusBanner" class="banner hidden"></div>
+
+    <div class="grid-2">
+      <!-- LEFT COLUMN: Map & Location Picker -->
+      <section class="card">
+        <h2>1. Pin the Streetlight Location</h2>
+
+        <div class="map-controls">
+          <div class="mode-toggle" role="group" aria-label="Map mode">
+            <button type="button" id="btnOsmMode" class="active">🗺️ Live Map (OSM)</button>
+            <button type="button" id="btnDemoMode">🧪 Demo Street Grid</button>
+          </div>
+          <button type="button" id="btnGps" class="btn btn-secondary btn-sm">
+            📍 Use My GPS
+          </button>
+        </div>
+
+        <!-- Real Leaflet + OpenStreetMap container -->
+        <div id="map"></div>
+
+        <!-- Fake / Offline Demo Street Grid Canvas -->
+        <canvas id="demoMapCanvas" width="520" height="360" class="hidden"></canvas>
+
+        <div class="coords-bar">
+          <span id="coordsText">Detecting GPS location...</span>
+          <span class="hint" style="margin: 0;">Click map to move pin</span>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Citizen Report Form -->
+      <section class="card">
+        <h2>2. Report Details (No Login Needed)</h2>
+
+        <form id="reportForm" novalidate>
+          <div class="form-group">
+            <label for="reporterName">Your Name (Optional)</label>
+            <input
+              type="text"
+              id="reporterName"
+              placeholder="e.g., Asha Rao"
+              maxlength="80"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="mobileNumber">
+              Mobile Number <span class="required">*</span>
+            </label>
+            <input
+              type="tel"
+              id="mobileNumber"
+              placeholder="10-digit mobile number (e.g., 9876543210)"
+              maxlength="14"
+              required
+            />
+            <div class="hint">
+              Repair crews only use this if they cannot locate the pole.
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="faultType">
+              Problem Type <span class="required">*</span>
+            </label>
+            <select id="faultType" required>
+              <option value="Light Completely Off">Light Completely Off</option>
+              <option value="Flickering">Flickering</option>
+              <option value="Damaged/Broken Pole">Damaged/Broken Pole</option>
+              <option value="Dim Light">Dim Light</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="landmark">Nearby Landmark</label>
+            <input
+              type="text"
+              id="landmark"
+              placeholder="e.g., Opposite City Library gate"
+              maxlength="120"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Photo of the Streetlight (Optional)</label>
+            <div class="photo-actions">
+              <button type="button" id="btnCamera" class="btn btn-secondary btn-sm">
+                📷 Take Photo
+              </button>
+              <button type="button" id="btnUpload" class="btn btn-secondary btn-sm">
+                🖼️ Choose Image
+              </button>
+            </div>
+            <!-- Hidden file inputs: one with camera capture, one standard -->
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" />
+            <input type="file" id="fileInput" accept="image/*" class="hidden" />
+
+            <div id="previewBox" class="preview-box hidden">
+              <img id="photoPreview" alt="Selected streetlight preview" />
+              <button
+                type="button"
+                id="btnRemovePhoto"
+                class="btn btn-danger btn-sm"
+                style="margin-top: 6px;"
+              >
+                Remove Photo
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="btnSubmit" class="btn btn-primary btn-block">
+            Submit Streetlight Report
+          </button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- Duplicate Prevention Modal -->
+  <div id="duplicateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h3>⚠️ Nearby Report Already Exists</h3>
+      <p style="margin: 0; color: var(--muted); font-size: 0.92rem;">
+        An open streetlight report was found within <strong>30 meters</strong> of this spot:
+      </p>
+
+      <div id="duplicateDetails" class="duplicate-details"></div>
+
+      <div class="btn-row" style="flex-direction: column;">
+        <button type="button" id="btnConfirmSame" class="btn btn-success btn-block">
+          👍 Confirm This Same Issue (+1 Me Too)
+        </button>
+        <button type="button" id="btnDifferentPole" class="btn btn-secondary btn-block">
+          It's a Different Pole — Submit New Report
+        </button>
+        <button type="button" id="btnCancelDup" class="btn btn-secondary btn-sm">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

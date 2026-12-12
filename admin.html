@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Repair Crew Dashboard — Streetlight Reporter</title>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>🛠️ Repair Crew Dashboard</h1>
+    <nav class="topbar-nav">
+      <a href="index.html">Citizen Report Page</a>
+      <span id="adminEmailLabel" class="hidden" style="font-size: 0.85rem; color: #94a3b8;"></span>
+      <button type="button" id="btnLogout" class="hidden">Sign Out</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="configBanner" class="banner banner-warn hidden">
+      <strong>Setup Notice:</strong> Supabase is not configured in <code>config.js</code>.
+      Admin login requires a real Supabase project. Follow <code>README.md</code> to set it up.
+    </div>
+
+    <div id="adminBanner" class="banner hidden"></div>
+
+    <!-- LOGIN VIEW -->
+    <section id="loginSection" class="card" style="max-width: 420px; margin: 40px auto;">
+      <h2>Municipal Staff Sign In</h2>
+      <p class="hint" style="margin-top: 0; margin-bottom: 16px;">
+        Sign in with the admin email &amp; password created in your Supabase Authentication dashboard.
+      </p>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" placeholder="crew@city.gov" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" required />
+        </div>
+        <button type="submit" id="btnLogin" class="btn btn-primary btn-block">
+          Sign In
+        </button>
+      </form>
+    </section>
+
+    <!-- DASHBOARD VIEW (Hidden until logged in) -->
+    <section id="dashboardSection" class="hidden">
+      <!-- Summary Counts -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="num" id="statTotal">0</div>
+          <div class="lbl">Total Reports</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="statReported" style="color: var(--red);">0</div>
+          <div class="lbl">Reported</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="statProgress" style="color: var(--amber);">0</div>
+          <div class="lbl">In Progress</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="statFixed" style="color: var(--green);">0</div>
+          <div class="lbl">Fixed</div>
+        </div>
+      </div>
+
+      <!-- Map Overview -->
+      <div class="card">
+        <div class="map-controls">
+          <h2 style="margin: 0;">Reported Streetlights Map</h2>
+          <div class="btn-row">
+            <div class="mode-toggle">
+              <button type="button" id="btnAdminOsm" class="active">🗺️ Live Map (OSM)</button>
+              <button type="button" id="btnAdminDemo">🧪 Demo Street Grid</button>
+            </div>
+            <button type="button" id="btnRefresh" class="btn btn-secondary btn-sm">
+              🔄 Refresh
+            </button>
+          </div>
+        </div>
+
+        <div id="adminMap"></div>
+        <canvas id="adminDemoCanvas" width="960" height="360" class="hidden"></canvas>
+      </div>
+
+      <!-- Table View -->
+      <div class="card">
+        <div class="map-controls">
+          <h2 style="margin: 0;">All Reports</h2>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <label for="statusFilter" style="font-size: 0.85rem; font-weight: 600;">Filter:</label>
+            <select id="statusFilter" style="width: auto; padding: 6px 10px;">
+              <option value="All">All Statuses</option>
+              <option value="Reported">Reported</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Fixed">Fixed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Photo</th>
+                <th>Fault &amp; Landmark</th>
+                <th>Citizen &amp; Mobile</th>
+                <th>Location</th>
+                <th>Votes</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="reportsTableBody">
+              <tr>
+                <td colspan="7" style="text-align: center; color: var(--muted);">
+                  Loading reports...
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full-size Photo Modal -->
+  <div id="photoModal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width: 600px; text-align: center;">
+      <img id="modalFullPhoto" alt="Streetlight full view" style="max-width: 100%; max-height: 70vh; border-radius: 8px;" />
+      <div style="margin-top: 12px;">
+        <button type="button" id="btnClosePhotoModal" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
